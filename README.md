@@ -13,7 +13,3 @@
 6. audit-durcissement : durcissement, audit, logon-trigger
 7. commun/tests/tests.sql
 
-## Regles
-- Pas de push direct sur main : une Pull Request par partie, relue par un autre membre
-- Captures dans preuves/ avec l'identite visible (SELECT USER_NAME())
-- Aucun mot de passe, .bak, .pvk ou .cer dans Git

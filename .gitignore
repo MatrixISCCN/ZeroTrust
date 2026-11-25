@@ -1,0 +1,11 @@
+*.bak
+*.trn
+*.mdf
+*.ldf
+*.ndf
+*.sqlaudit
+*.pvk
+*.cer
+*.pfx
+secrets.env
+.vs/

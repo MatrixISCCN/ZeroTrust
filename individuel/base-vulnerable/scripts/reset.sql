@@ -31,13 +31,16 @@ GO
 -- 4) Logins du projet
 DECLARE @logins TABLE (n SYSNAME);
 INSERT @logins VALUES ('u_guich1'),('u_agent1'),('u_dir1'),('u_compta1'),('u_audit1'),('app_banque'),('dba_secu'),('adm_projet');
-DECLARE @n SYSNAME;
+DECLARE @n SYSNAME, @cmd NVARCHAR(400);
 DECLARE c CURSOR LOCAL FOR SELECT n FROM @logins;
 OPEN c; FETCH c INTO @n;
 WHILE @@FETCH_STATUS = 0
 BEGIN
   IF EXISTS (SELECT 1 FROM sys.server_principals WHERE name = @n)
-    EXEC('DROP LOGIN ' + QUOTENAME(@n));
+  BEGIN
+    SET @cmd = N'DROP LOGIN ' + QUOTENAME(@n);
+    EXEC (@cmd);
+  END
   FETCH c INTO @n;
 END
 CLOSE c; DEALLOCATE c;

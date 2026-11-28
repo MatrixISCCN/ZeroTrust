@@ -1,8 +1,3 @@
-/* ============================================================
-   audit-initial.sql - evaluation de la configuration (P1, etape 3)
-   A lancer APRES base-vulnerable.sql et AVANT toute correction.
-   Chaque bloc = une faille a prouver (faire une capture par bloc).
-   ============================================================ */
 USE master;
 GO
 SET NOCOUNT ON;
@@ -46,7 +41,9 @@ GO
 USE BanqueZT;
 GO
 -- F4 : membres des roles de la base (tout le monde est db_owner)
-SELECT r.name AS role_bd, m.name AS membre
+USE BanqueZT;
+GO
+SELECT DB_NAME() AS base_actuelle, r.name AS role_bd, m.name AS membre
 FROM sys.database_role_members rm
 JOIN sys.database_principals r ON rm.role_principal_id = r.principal_id
 JOIN sys.database_principals m ON rm.member_principal_id = m.principal_id
@@ -58,7 +55,13 @@ FROM sys.database_permissions pe
 JOIN sys.database_principals pr ON pe.grantee_principal_id = pr.principal_id
 WHERE pr.name IN ('guest', 'public') OR pe.permission_name IN ('SELECT', 'CONNECT');
 GO
-
+     --Pour une capture lisible, on utilise cette requête filtrée, qui doit afficher ces deux lignes :
+USE BanqueZT;
+GO
+SELECT pr.name AS beneficiaire, pe.permission_name, pe.state_desc, OBJECT_NAME(pe.major_id) AS objet
+FROM sys.database_permissions pe
+JOIN sys.database_principals pr ON pe.grantee_principal_id = pr.principal_id
+WHERE pr.name = 'guest';
 -- F5 + F6 : preuve concrete - lecture anonyme (guest) et lecture par un guichetier
 EXECUTE AS USER = 'guest';
 SELECT TOP 3 USER_NAME() AS identite, nom, prenom, cin, telephone FROM dbo.Client;
@@ -72,7 +75,6 @@ SELECT TOP 3 login, mot_de_passe FROM dbo.Utilisateur_App;               -- F8 :
 SELECT TOP 3 nom, salaire FROM dbo.Employe;                              -- salaires visibles de tous
 REVERT;
 GO
-
 -- F9 : procedures vulnerables a l'injection SQL
 EXEC dbo.sp_login_app 'admin''--', 'nimporte';                -- connexion sans mot de passe
 EXEC dbo.sp_recherche_client 'x'' OR 1=1 --';                 -- tous les clients sont renvoyes

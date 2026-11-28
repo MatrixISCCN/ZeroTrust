@@ -25,13 +25,16 @@ END
 GO
 DECLARE @logins TABLE (n SYSNAME);
 INSERT @logins VALUES ('u_guich1'),('u_agent1'),('u_dir1'),('u_compta1'),('u_audit1'),('app_banque'),('dba_secu'),('adm_projet');
-DECLARE @n SYSNAME;
+DECLARE @n SYSNAME, @cmd NVARCHAR(400);
 DECLARE c CURSOR LOCAL FOR SELECT n FROM @logins;
 OPEN c; FETCH c INTO @n;
 WHILE @@FETCH_STATUS = 0
 BEGIN
   IF EXISTS (SELECT 1 FROM sys.server_principals WHERE name = @n)
-    EXEC('DROP LOGIN ' + QUOTENAME(@n));
+  BEGIN
+    SET @cmd = N'DROP LOGIN ' + QUOTENAME(@n);
+    EXEC (@cmd);
+  END
   FETCH c INTO @n;
 END
 CLOSE c; DEALLOCATE c;
@@ -48,9 +51,13 @@ GO
 /* ---------- 2. FAILLES au niveau du serveur : comptes ---------- */
 -- sa actif avec un mot de passe trivial (retrouve par son SID, meme s'il a ete renomme)
 DECLARE @sa SYSNAME = (SELECT name FROM sys.server_principals WHERE sid = 0x01);
-EXEC('ALTER LOGIN ' + QUOTENAME(@sa) + ' ENABLE');
-EXEC('ALTER LOGIN ' + QUOTENAME(@sa) + ' WITH PASSWORD = ''123'', CHECK_POLICY = OFF');
-EXEC('ALTER AUTHORIZATION ON DATABASE::BanqueZT TO ' + QUOTENAME(@sa));  -- proprietaire = sa (+ TRUSTWORTHY)
+DECLARE @cmd NVARCHAR(400);
+SET @cmd = N'ALTER LOGIN ' + QUOTENAME(@sa) + N' ENABLE';
+EXEC (@cmd);
+SET @cmd = N'ALTER LOGIN ' + QUOTENAME(@sa) + N' WITH PASSWORD = ''123'', CHECK_POLICY = OFF';
+EXEC (@cmd);
+SET @cmd = N'ALTER AUTHORIZATION ON DATABASE::BanqueZT TO ' + QUOTENAME(@sa);  -- proprietaire = sa (+ TRUSTWORTHY)
+EXEC (@cmd);
 GO
 -- Comptes metier : mot de passe faible, aucune politique
 CREATE LOGIN u_guich1  WITH PASSWORD = '1234', CHECK_POLICY = OFF, DEFAULT_DATABASE = BanqueZT;
@@ -257,14 +264,16 @@ END;
 GO
 
 /* ---------- 7. FAILLES : utilisateurs de la base ---------- */
-DECLARE @u SYSNAME;
+DECLARE @u SYSNAME, @cmd NVARCHAR(400);
 DECLARE cu CURSOR LOCAL FOR
   SELECT n FROM (VALUES ('u_guich1'),('u_agent1'),('u_dir1'),('u_compta1'),('u_audit1')) v(n);
 OPEN cu; FETCH cu INTO @u;
 WHILE @@FETCH_STATUS = 0
 BEGIN
-  EXEC('CREATE USER ' + QUOTENAME(@u) + ' FOR LOGIN ' + QUOTENAME(@u));
-  EXEC('ALTER ROLE db_owner ADD MEMBER ' + QUOTENAME(@u));   -- FAILLE : tout le monde proprietaire
+  SET @cmd = N'CREATE USER ' + QUOTENAME(@u) + N' FOR LOGIN ' + QUOTENAME(@u);
+  EXEC (@cmd);
+  SET @cmd = N'ALTER ROLE db_owner ADD MEMBER ' + QUOTENAME(@u);   -- FAILLE : tout le monde proprietaire
+  EXEC (@cmd);
   FETCH cu INTO @u;
 END
 CLOSE cu; DEALLOCATE cu;

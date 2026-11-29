@@ -21,12 +21,13 @@ GO
 USE BanqueZT;
 GO
 -- Moindre privilege : retirer db_owner a tous les comptes metier
-DECLARE @u SYSNAME;
+DECLARE @u SYSNAME, @cmd NVARCHAR(MAX);
 DECLARE c CURSOR LOCAL FOR SELECT name FROM sys.database_principals WHERE name LIKE 'u[_]%';
 OPEN c; FETCH c INTO @u;
 WHILE @@FETCH_STATUS = 0
 BEGIN
-  EXEC('ALTER ROLE db_owner DROP MEMBER ' + QUOTENAME(@u));
+  SET @cmd = 'ALTER ROLE db_owner DROP MEMBER ' + QUOTENAME(@u);
+  EXEC (@cmd);
   FETCH c INTO @u;
 END
 CLOSE c; DEALLOCATE c;

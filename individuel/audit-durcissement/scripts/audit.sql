@@ -1,18 +1,21 @@
 /* ============================================================
    audit.sql (P4, etape 5d)
    Surveillance et tracabilite : SQL Server Audit.
-   Prerequis : dossier C:\BanqueZT\Audit (droit d'ecriture pour
-   le compte de service SQL Server). A lancer en sysadmin.
+   Prerequis : dossier /var/opt/mssql/BanqueZT/Audit (droit
+   d'ecriture pour le compte de service mssql). A lancer en sysadmin.
+   Creer les dossiers avec setup-linux.sh (racine).
    Les fichiers .sqlaudit ne vont jamais dans Git.
    ============================================================ */
 USE master;
 GO
-EXEC master.sys.xp_create_subdir N'C:\BanqueZT\Audit';
+-- Linux : creer le parent puis le sous-dossier (xp_create_subdir ne cree pas toute l'arborescence)
+EXEC master.sys.xp_create_subdir N'/var/opt/mssql/BanqueZT';
+EXEC master.sys.xp_create_subdir N'/var/opt/mssql/BanqueZT/Audit';
 GO
 
 -- 1) Audit serveur : destination = fichiers
 CREATE SERVER AUDIT Audit_Banque
-TO FILE (FILEPATH = 'C:\BanqueZT\Audit\', MAXSIZE = 50 MB, MAX_ROLLOVER_FILES = 10)
+TO FILE (FILEPATH = '/var/opt/mssql/BanqueZT/Audit/', MAXSIZE = 50 MB, MAX_ROLLOVER_FILES = 10)
 WITH (ON_FAILURE = CONTINUE);
 GO
 ALTER SERVER AUDIT Audit_Banque WITH (STATE = ON);
@@ -56,13 +59,13 @@ GO
 -- 5) Lecture des journaux (succeeded = 0 : tentative REFUSEE ; les heures sont en UTC)
 SELECT event_time, action_id, succeeded, server_principal_name, database_principal_name,
        object_name, statement
-FROM sys.fn_get_audit_file('C:\BanqueZT\Audit\*.sqlaudit', NULL, NULL)
+FROM sys.fn_get_audit_file('/var/opt/mssql/BanqueZT/Audit/*.sqlaudit', NULL, NULL)
 ORDER BY event_time DESC;
 GO
 
 -- 6) Surveillance : echecs de connexion et acces refuses des 60 dernieres minutes (a lancer regulierement)
 SELECT action_id, COUNT(*) AS nb, MIN(event_time) AS premier, MAX(event_time) AS dernier
-FROM sys.fn_get_audit_file('C:\BanqueZT\Audit\*.sqlaudit', NULL, NULL)
+FROM sys.fn_get_audit_file('/var/opt/mssql/BanqueZT/Audit/*.sqlaudit', NULL, NULL)
 WHERE succeeded = 0
   AND event_time > DATEADD(MINUTE, -60, SYSUTCDATETIME())
 GROUP BY action_id;

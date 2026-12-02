@@ -39,6 +39,10 @@ EXEC sp_configure 'xp_cmdshell', 0;                    RECONFIGURE;
 EXEC sp_configure 'Ole Automation Procedures', 0;      RECONFIGURE;
 EXEC sp_configure 'clr enabled', 0;                    RECONFIGURE;
 GO
+/* Note Linux : sp_configure accepte ces valeurs et les tests T16 les lisent
+   (0 / 0 / 0), mais xp_cmdshell et Ole Automation Procedures ne sont pas
+   supportes a l'execution sur SQL Server sous Linux, meme lorsque l'option
+   est a 1. La desactivation reste la bonne pratique d'audit. */
 
 -- 5) Options de la base
 ALTER DATABASE BanqueZT SET TRUSTWORTHY OFF;
@@ -61,8 +65,11 @@ WHERE name IN ('xp_cmdshell','Ole Automation Procedures','clr enabled');        
 SELECT name, is_trustworthy_on, page_verify_option_desc FROM sys.databases WHERE name = 'BanqueZT';
 GO
 
-/* ---------- Hors T-SQL (a documenter avec captures) ----------
-   - Authentification : mode Windows de preference (Kerberos, MFA via l'annuaire)
-   - Pare-feu Windows : port 1433 ouvert uniquement vers l'IP du serveur applicatif
+/* ---------- Hors T-SQL (a documenter avec captures, sous Linux) ----------
+   - Authentification : authentification SQL avec mots de passe forts, ou
+     Kerberos/AD (MFA via l'annuaire) ; eviter tout compte applicatif sysadmin
+   - Pare-feu Linux : port 1433 ouvert uniquement vers l'IP du serveur applicatif
+       ufw : sudo ufw allow from <IP_APPLICATIF> to any port 1433 proto tcp
+       nftables : ajouter la regle equivalente dans la table inet filter
    - Aucune exposition de l'instance a Internet
    - Environnements prod / preprod / dev separes */

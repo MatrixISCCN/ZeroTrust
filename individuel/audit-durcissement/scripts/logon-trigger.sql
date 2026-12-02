@@ -11,7 +11,11 @@
      2) tester d'abord avec la fenetre horaire elargie ;
      3) retenir la commande de desactivation :
         DISABLE TRIGGER trg_logon_contexte ON ALL SERVER;
-   En dernier recours : connexion DAC (sqlcmd -A) avec un sysadmin.
+   En dernier recours : connexion DAC avec sqlcmd -A (mssql-tools18 sous
+   Debian) et un compte sysadmin, par exemple :
+     sqlcmd -A -S localhost -U sa -P '123' -C
+   Le compte sa est reactive par base-vulnerable.sql (mot de passe de TP) :
+   le changer ou le desactiver hors du cadre du TP.
    ============================================================ */
 USE master;
 GO
